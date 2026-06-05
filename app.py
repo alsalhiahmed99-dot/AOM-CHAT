@@ -5,19 +5,12 @@
 # ============================================
 
 import streamlit as st
-import pandas as pd
-import numpy as np
 import random
-import string
 import hashlib
-import base64
 from datetime import datetime, timedelta
-from PIL import Image
-import io
-import os
 
 # ============================================
-# CONFIGURATION & THEME
+# CONFIGURATION
 # ============================================
 
 st.set_page_config(
@@ -27,57 +20,59 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# AOM CHAT Orange Theme Colors
-THEME = {
-    "primary": "#FF6B00",
-    "primary_light": "#FF9E40",
-    "primary_dark": "#E65100",
-    "background": "#FAFAFA",
-    "card": "#FFFFFF",
-    "text_primary": "#212121",
-    "text_secondary": "#757575",
-    "divider": "#E0E0E0",
-    "red": "#FF3D00",
-    "blue": "#2196F3",
-    "success": "#4CAF50",
-    "gradient": "linear-gradient(135deg, #FF6B00 0%, #FF9E40 100%)"
-}
+# AOM CHAT Theme Colors
+PRIMARY = "#FF6B00"
+PRIMARY_LIGHT = "#FF9E40"
+PRIMARY_DARK = "#E65100"
+BACKGROUND = "#FAFAFA"
+CARD = "#FFFFFF"
+TEXT_PRIMARY = "#212121"
+TEXT_SECONDARY = "#757575"
+DIVIDER = "#E0E0E0"
+RED = "#FF3D00"
+BLUE = "#2196F3"
 
 # ============================================
 # CSS STYLING
 # ============================================
 
 def apply_theme():
-    st.markdown(f"""
+    css = """
     <style>
-    .stApp {background-color: #FAFAFA;}}
-    [data-testid="stSidebar"] {background-color: #FFFFFF; border-right: 1px solid #E0E0E0;}}
-    div.stButton > button {{
+    .stApp {background-color: #FAFAFA;}
+    [data-testid="stSidebar"] {background-color: #FFFFFF; border-right: 1px solid #E0E0E0;}
+    div.stButton > button {
         background: linear-gradient(135deg, #FF6B00 0%, #FF9E40 100%);
         color: white; border: none; border-radius: 25px;
         padding: 8px 24px; font-weight: 600;
-    }}
-    div.stButton > button:hover {{
+    }
+    div.stButton > button:hover {
         background: #E65100; transform: scale(1.02);
-    }}
-    .stTextInput > div > div > input {{
+    }
+    .stTextInput > div > div > input {
         background-color: #FFFFFF; border: 1px solid #E0E0E0; border-radius: 12px;
-    }}
-    .custom-card {{
+    }
+    .custom-card {
         background-color: #FFFFFF; border-radius: 16px;
         padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-    }}
-    .post-card {{
+    }
+    .post-card {
         background-color: #FFFFFF; border-radius: 0px;
         margin-bottom: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    }}
-    .logo {{
+    }
+    .logo {
         font-size: 28px; font-weight: 800;
         background: linear-gradient(135deg, #FF6B00 0%, #FF9E40 100%);
         -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    }}
+    }
+    .story-circle {
+        width: 70px; height: 70px; border-radius: 50%;
+        padding: 3px; background: linear-gradient(135deg, #FF6B00 0%, #FF9E40 100%);
+        margin: 0 auto;
+    }
     </style>
-    """, unsafe_allow_html=True)
+    """
+    st.markdown(css, unsafe_allow_html=True)
 
 # ============================================
 # DATABASE
@@ -89,34 +84,64 @@ class Database:
         if 'users' not in st.session_state:
             st.session_state['users'] = {
                 'admin': {
-                    'username': 'admin', 'password': hashlib.sha256('admin123'.encode()).hexdigest(),
-                    'email': 'admin@aomchat.com', 'full_name': 'AOM Admin',
-                    'bio': 'Welcome to AOM CHAT!', 'posts': 3, 'followers': 1250,
-                    'following': 450, 'website': 'aomchat.com'
+                    'username': 'admin',
+                    'password': hashlib.sha256('admin123'.encode()).hexdigest(),
+                    'email': 'admin@aomchat.com',
+                    'full_name': 'AOM Admin',
+                    'bio': 'Welcome to AOM CHAT!',
+                    'posts': 3,
+                    'followers': 1250,
+                    'following': 450,
+                    'website': 'aomchat.com'
                 }
             }
+        
         if 'posts' not in st.session_state:
             st.session_state['posts'] = [
-                {'id': '1', 'user_id': 'admin', 'username': 'admin',
-                 'image': 'https://picsum.photos/800/800?random=1',
-                 'caption': '🎉 Welcome to AOM CHAT! The best photo sharing app! 💛',
-                 'likes': 234, 'comments': [], 'time': datetime.now() - timedelta(hours=2), 'liked_by': []},
-                {'id': '2', 'user_id': 'admin', 'username': 'admin',
-                 'image': 'https://picsum.photos/800/800?random=2',
-                 'caption': 'Beautiful sunset 🌅', 'likes': 189, 'comments': [],
-                 'time': datetime.now() - timedelta(hours=5), 'liked_by': []},
-                {'id': '3', 'user_id': 'admin', 'username': 'admin',
-                 'image': 'https://picsum.photos/800/800?random=3',
-                 'caption': 'Morning vibes ☕️', 'likes': 156, 'comments': [],
-                 'time': datetime.now() - timedelta(days=1), 'liked_by': []}
+                {
+                    'id': '1',
+                    'user_id': 'admin',
+                    'username': 'admin',
+                    'image': 'https://picsum.photos/800/800?random=1',
+                    'caption': '🎉 Welcome to AOM CHAT! The best photo sharing app! 💛',
+                    'likes': 234,
+                    'comments': [],
+                    'time': datetime.now() - timedelta(hours=2),
+                    'liked_by': []
+                },
+                {
+                    'id': '2',
+                    'user_id': 'admin',
+                    'username': 'admin',
+                    'image': 'https://picsum.photos/800/800?random=2',
+                    'caption': 'Beautiful sunset 🌅',
+                    'likes': 189,
+                    'comments': [],
+                    'time': datetime.now() - timedelta(hours=5),
+                    'liked_by': []
+                },
+                {
+                    'id': '3',
+                    'user_id': 'admin',
+                    'username': 'admin',
+                    'image': 'https://picsum.photos/800/800?random=3',
+                    'caption': 'Morning vibes ☕️',
+                    'likes': 156,
+                    'comments': [],
+                    'time': datetime.now() - timedelta(days=1),
+                    'liked_by': []
+                }
             ]
+        
         if 'stories' not in st.session_state:
             st.session_state['stories'] = [
-                {'username': 'admin', 'image': f'https://picsum.photos/200/200?random={i}'} 
+                {'username': 'admin', 'image': 'https://picsum.photos/200/200?random=' + str(i)}
                 for i in range(1, 8)
             ]
+        
         if 'current_user' not in st.session_state:
             st.session_state['current_user'] = None
+        
         if 'page' not in st.session_state:
             st.session_state['page'] = 'home'
 
@@ -128,9 +153,15 @@ class Database:
     def create_user(username, password, email, full_name):
         password_hash = hashlib.sha256(password.encode()).hexdigest()
         st.session_state['users'][username] = {
-            'username': username, 'password': password_hash, 'email': email,
-            'full_name': full_name, 'bio': 'New to AOM CHAT!', 'posts': 0,
-            'followers': 0, 'following': 0, 'website': ''
+            'username': username,
+            'password': password_hash,
+            'email': email,
+            'full_name': full_name,
+            'bio': 'New to AOM CHAT!',
+            'posts': 0,
+            'followers': 0,
+            'following': 0,
+            'website': ''
         }
         return True
 
@@ -151,9 +182,15 @@ class Database:
         if not user:
             return False
         post = {
-            'id': str(datetime.now().timestamp()), 'user_id': user_id, 'username': user_id,
-            'image': image, 'caption': caption, 'likes': 0, 'comments': [],
-            'time': datetime.now(), 'liked_by': []
+            'id': str(datetime.now().timestamp()),
+            'user_id': user_id,
+            'username': user_id,
+            'image': image,
+            'caption': caption,
+            'likes': 0,
+            'comments': [],
+            'time': datetime.now(),
+            'liked_by': []
         }
         st.session_state['posts'].insert(0, post)
         user['posts'] += 1
@@ -176,6 +213,7 @@ class Database:
     def get_stories():
         return st.session_state['stories']
 
+# Initialize database
 Database.init()
 
 # ============================================
@@ -184,16 +222,24 @@ Database.init()
 
 def time_ago(dt):
     diff = datetime.now() - dt
-    if diff.days > 365: return f"{diff.days // 365}y"
-    elif diff.days > 30: return f"{diff.days // 30}mo"
-    elif diff.days > 0: return f"{diff.days}d"
-    elif diff.seconds > 3600: return f"{diff.seconds // 3600}h"
-    elif diff.seconds > 60: return f"{diff.seconds // 60}m"
-    else: return "Now"
+    if diff.days > 365:
+        return str(diff.days // 365) + "y"
+    elif diff.days > 30:
+        return str(diff.days // 30) + "mo"
+    elif diff.days > 0:
+        return str(diff.days) + "d"
+    elif diff.seconds > 3600:
+        return str(diff.seconds // 3600) + "h"
+    elif diff.seconds > 60:
+        return str(diff.seconds // 60) + "m"
+    else:
+        return "Now"
 
 def format_number(num):
-    if num >= 1000000: return f"{num/1000000:.1f}M"
-    elif num >= 1000: return f"{num/1000:.1f}K"
+    if num >= 1000000:
+        return f"{num/1000000:.1f}M"
+    elif num >= 1000:
+        return f"{num/1000:.1f}K"
     return str(num)
 
 # ============================================
@@ -261,7 +307,7 @@ def home_page():
     
     st.markdown("---")
     
-    # Stories
+    # Stories Section
     st.markdown('<div class="custom-card">', unsafe_allow_html=True)
     stories = Database.get_stories()
     cols = st.columns(7)
@@ -277,7 +323,7 @@ def home_page():
             """, unsafe_allow_html=True)
     st.markdown('</div>', unsafe_allow_html=True)
     
-    # Posts
+    # Posts Section
     posts = Database.get_posts()
     current_user = st.session_state['current_user']
     
@@ -314,7 +360,7 @@ def home_page():
             with col_a3:
                 st.button("📤", key=f"share_{post['id']}")
             
-            # Likes
+            # Likes Count
             st.markdown(f"**{format_number(post['likes'])} likes**")
             
             # Caption
@@ -340,7 +386,11 @@ def create_post_page():
         "https://picsum.photos/800/800?random=13"
     ]
     
-    selected_image = st.selectbox("Select Image", image_options, format_func=lambda x: "📷 " + x.split("=")[-1])
+    selected_image = st.selectbox(
+        "Select Image",
+        image_options,
+        format_func=lambda x: "📷 Image " + x.split("=")[-1]
+    )
     st.image(selected_image, width=300)
     
     caption = st.text_area("Write a caption...", height=100, key="new_caption")
@@ -359,7 +409,7 @@ def create_post_page():
                 st.rerun()
 
 def profile_page():
-    apply_theme_theme()
+    apply_theme()
     user = Database.get_user(st.session_state['current_user'])
     
     st.markdown(f"""
@@ -418,15 +468,4 @@ def edit_profile_page():
             st.rerun()
 
 def main():
-    apply_theme()
-    
-    # Sidebar
-    with st.sidebar:
-        st.markdown('<div class="logo">AOM CHAT</div>', unsafe_allow_html=True)
-        
-        if st.session_state['current_user']:
-            user = Database.get_user(st.session_state['current_user'])
-            
-            st.markdown(f"""
-            <div style="text-align:center;padding:20px;">
-                <img src="https://ui-avatars.com/api/?name={user
+    apply_theme
